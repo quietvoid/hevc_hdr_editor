@@ -43,6 +43,12 @@ pub struct Opt {
 
     #[arg(
         long,
+        help = "Keep the metadata only before the first picture, removing it from the other GOPs"
+    )]
+    pub single_insert: bool,
+
+    #[arg(
+        long,
         short = 'c',
         help = "Sets the edit JSON config file to use",
         value_hint = ValueHint::FilePath

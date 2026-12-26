@@ -24,12 +24,18 @@ hevc_hdr_editor [OPTIONS] --config <CONFIG> video.hevc
 - Raw HEVC bitstream
 - Matroska (mkv) file with HEVC video track
 
+Metadata found in the stream is replaced in place. Metadata that isn't present in the
+current GOP is added as a new SEI NAL unit at the start of that GOP, like x265 does. Use
+`--single-insert` to keep the metadata only before the first picture, in which case the
+occurrences in the other GOPs are removed. Since there is nothing to keep from the stream,
+the config must provide every value of the metadata it adds.
+
 ### Edit config
 
 The config is expected to follow the template below:
 ```json5
 {
-    // Replace the SMPTE ST 2086 Mastering Display metadata
+    // Replace (or add) the SMPTE ST 2086 Mastering Display metadata
     "mdcv": {
         // Existing preset display primaries (BT.709, Display-P3 or BT.2020)
         // Options: "BT.709", "DisplayP3", "BT.2020"
@@ -50,7 +56,7 @@ The config is expected to follow the template below:
         "min_display_mastering_luminance": 0.0001
     },
 
-    // Replace the Content light level metadata
+    // Replace (or add) the Content light level metadata
     "cll": {
         // MaxCLL value to set
         "max_content_light_level": 1000,
