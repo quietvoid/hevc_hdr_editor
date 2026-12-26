@@ -1,10 +1,9 @@
 use anyhow::Result;
 use bitvec_helpers::{bitslice_reader::BitSliceReader, bitstream_io_writer::BitstreamIoWriter};
-use serde::{Deserialize, Serialize};
 
 use super::edit_config::EditCllMetadata;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Debug, Clone)]
 pub struct CllMetadata {
     pub max_content_light_level: u16,
     pub max_frame_average_light_level: u16,

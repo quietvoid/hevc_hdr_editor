@@ -1,5 +1,5 @@
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use bitvec_helpers::{bitslice_reader::BitSliceReader, bitstream_io_writer::BitstreamIoWriter};
 
@@ -11,7 +11,7 @@ const MDL_FACTOR: f32 = 10_000.0;
 // HEVC uses a g,b,r ordering, which we convert to a more natural r,g,b
 const COMPONENTS_MAPPING: [usize; 3] = [1, 2, 0];
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MdcvMetadata {
     pub primaries: MasteringDisplayPrimaries,
 
@@ -23,14 +23,14 @@ pub struct MdcvMetadata {
 
 /// Values in units of 0.00002
 /// The primaries are always expected to be in r,g,b order
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct MasteringDisplayPrimaries {
     pub display_primaries_x: [u16; 3],
     pub display_primaries_y: [u16; 3],
     pub white_point: [u16; 2],
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub enum MdcvPrimariesPreset {
     #[serde(alias = "bt.709")]
     #[serde(alias = "709")]
