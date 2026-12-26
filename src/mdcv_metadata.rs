@@ -1,5 +1,5 @@
-use anyhow::Result;
-use serde::{Deserialize, Serialize};
+use anyhow::{Result, bail};
+use serde::Deserialize;
 
 use bitvec_helpers::{bitslice_reader::BitSliceReader, bitstream_io_writer::BitstreamIoWriter};
 
@@ -11,7 +11,7 @@ const MDL_FACTOR: f32 = 10_000.0;
 // HEVC uses a g,b,r ordering, which we convert to a more natural r,g,b
 const COMPONENTS_MAPPING: [usize; 3] = [1, 2, 0];
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MdcvMetadata {
     pub primaries: MasteringDisplayPrimaries,
 
@@ -23,14 +23,14 @@ pub struct MdcvMetadata {
 
 /// Values in units of 0.00002
 /// The primaries are always expected to be in r,g,b order
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct MasteringDisplayPrimaries {
     pub display_primaries_x: [u16; 3],
     pub display_primaries_y: [u16; 3],
     pub white_point: [u16; 2],
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub enum MdcvPrimariesPreset {
     #[serde(alias = "bt.709")]
     #[serde(alias = "709")]
@@ -90,6 +90,39 @@ impl MdcvMetadata {
         writer.write::<32, u32>(self.min_display_mastering_luminance)?;
 
         Ok(writer.into_inner())
+    }
+
+    /// Full metadata from the config, used when the stream doesn't have any
+    pub fn from_config(src: &EditMdcvMetadata) -> Result<Self> {
+        let primaries = if let Some(primaries) = &src.primaries {
+            primaries.clone()
+        } else if let Some(preset) = &src.preset {
+            preset.primaries()
+        } else {
+            bail!(
+                "MDCV metadata is missing from the stream, the config must provide the display primaries"
+            );
+        };
+
+        let Some(max_display_mastering_luminance) = src.max_display_mastering_luminance else {
+            bail!(
+                "MDCV metadata is missing from the stream, the config must provide max_display_mastering_luminance"
+            );
+        };
+
+        let Some(min_display_mastering_luminance) = src.min_display_mastering_luminance else {
+            bail!(
+                "MDCV metadata is missing from the stream, the config must provide min_display_mastering_luminance"
+            );
+        };
+
+        Ok(Self {
+            primaries,
+            max_display_mastering_luminance: (max_display_mastering_luminance * MDL_FACTOR).round()
+                as u32,
+            min_display_mastering_luminance: (min_display_mastering_luminance * MDL_FACTOR).round()
+                as u32,
+        })
     }
 
     pub fn copy(mut self, src: &EditMdcvMetadata) -> Self {
@@ -174,5 +207,35 @@ mod tests {
         assert_eq!(data, &encoded);
 
         Ok(())
+    }
+
+    #[test]
+    fn test_from_config() -> Result<()> {
+        let config = EditMdcvMetadata {
+            preset: Some(MdcvPrimariesPreset::BT2020),
+            primaries: None,
+            max_display_mastering_luminance: Some(1000.0),
+            min_display_mastering_luminance: Some(0.0001),
+        };
+
+        let meta = MdcvMetadata::from_config(&config)?;
+
+        assert_eq!(meta.primaries, MdcvPrimariesPreset::BT2020.primaries());
+        assert_eq!(meta.max_display_mastering_luminance, 10_000_000);
+        assert_eq!(meta.min_display_mastering_luminance, 1);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_from_config_incomplete() {
+        let config = EditMdcvMetadata {
+            preset: Some(MdcvPrimariesPreset::BT709),
+            primaries: None,
+            max_display_mastering_luminance: None,
+            min_display_mastering_luminance: Some(0.0001),
+        };
+
+        assert!(MdcvMetadata::from_config(&config).is_err());
     }
 }

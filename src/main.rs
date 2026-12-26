@@ -36,10 +36,16 @@ pub struct Opt {
     #[arg(
         long,
         short = 'o',
-        help = "Sets the output JSON file to use",
+        help = "Sets the output HEVC file to use",
         value_hint = ValueHint::FilePath
     )]
     pub output: Option<PathBuf>,
+
+    #[arg(
+        long,
+        help = "Keep the metadata only before the first picture, removing it from the other GOPs"
+    )]
+    pub single_insert: bool,
 
     #[arg(
         long,

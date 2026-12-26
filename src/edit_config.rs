@@ -2,17 +2,17 @@ use std::fs::File;
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use super::mdcv_metadata::{MasteringDisplayPrimaries, MdcvPrimariesPreset};
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct EditConfig {
     pub mdcv: Option<EditMdcvMetadata>,
     pub cll: Option<EditCllMetadata>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct EditMdcvMetadata {
     /// Existing preset display primaries (BT.709, Display-P3 or BT.2020)
     pub preset: Option<MdcvPrimariesPreset>,
@@ -26,7 +26,7 @@ pub struct EditMdcvMetadata {
     pub min_display_mastering_luminance: Option<f32>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct EditCllMetadata {
     pub max_content_light_level: Option<u16>,
     pub max_frame_average_light_level: Option<u16>,
