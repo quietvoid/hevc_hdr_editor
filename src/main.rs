@@ -36,7 +36,7 @@ pub struct Opt {
     #[arg(
         long,
         short = 'o',
-        help = "Sets the output JSON file to use",
+        help = "Sets the output HEVC file to use",
         value_hint = ValueHint::FilePath
     )]
     pub output: Option<PathBuf>,
